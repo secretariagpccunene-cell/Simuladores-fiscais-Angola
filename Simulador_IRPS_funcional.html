@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador IRPS</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f1f5f2;color:#17211e;margin:0}
+header{background:#123b32;color:white;text-align:center;padding:25px 15px;border-bottom:5px solid #e3b341}
+main{max-width:650px;margin:18px auto;padding:0 12px}
+.card{background:white;border:1px solid #dce5df;border-radius:14px;padding:17px;margin-bottom:14px}
+h1{margin:7px 0;font-size:27px}h2{font-size:18px;color:#123b32;margin-top:0}
+label{display:block;font-weight:bold;font-size:14px;margin:13px 0 6px}
+input,select{width:100%;padding:13px;border:1px solid #bfcfc5;border-radius:8px;font-size:16px;box-sizing:border-box;background:white}
+button{width:100%;padding:16px;margin-top:18px;border:0;border-radius:9px;background:#123b32;color:white;font-weight:bold;font-size:17px}
+#resultado{border:2px solid #1c7655;min-height:150px}
+.valor{background:#eaf4ed;padding:16px;border-radius:10px;margin:10px 0}
+#imposto{font-size:30px;font-weight:bold;color:#123b32;margin-top:7px}
+.linha{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e2e9e4;font-size:14px}
+.linha b{text-align:right}
+.aviso{font-size:12px;line-height:1.5;color:#58665e;margin-top:12px}
+footer{text-align:center;color:#68756e;font-size:12px;padding:12px}
+</style>
+</head>
+<body>
+<header><div style="font-size:25px">🇦🇴</div><h1>Simulador IRPS</h1><div>Simulação indicativa de imposto</div></header>
+<main>
+<section class="card">
+<h2>Introduza os seus dados</h2>
+<label for="tipo">Tipo de actividade</label>
+<select id="tipo"><option value="bens">Comércio / venda de bens</option><option value="servicos">Prestação de serviços</option></select>
+<label for="rendimento">Valor do rendimento (Kz)</label>
+<input id="rendimento" type="number" min="0" step="any" placeholder="Ex.: 250000">
+<label for="periodo">Este valor corresponde a</label>
+<select id="periodo"><option value="mes">Um mês</option><option value="ano">Um ano</option></select>
+<label for="pago">Imposto já pago ou retido (Kz), se existir</label>
+<input id="pago" type="number" min="0" step="any" value="0">
+<button type="button" onclick="calcularIRPS()">CALCULAR IRPS</button>
+</section>
+<section class="card" id="resultado" aria-live="polite">
+<h2>Resultado do cálculo</h2>
+<div class="valor"><div id="estado">O valor calculado será apresentado aqui.</div><div id="imposto">0,00 Kz</div></div>
+<div class="linha"><span>Rendimento anual</span><b id="anual">—</b></div>
+<div class="linha"><span>Matéria colectável estimada</span><b id="base">—</b></div>
+<div class="linha"><span>Método aplicado</span><b id="metodo">—</b></div>
+<div class="linha"><span>Imposto já pago/retido</span><b id="jaPago">—</b></div>
+<div class="linha"><span>Saldo estimado</span><b id="saldo">—</b></div>
+<p class="aviso" id="nota">Preencha os dados e carregue no botão «CALCULAR IRPS».</p>
+</section>
+<footer>Feito por: Dionisio Siudifonya<br>Funciona offline depois de guardar o ficheiro no dispositivo.</footer>
+</main>
+<script>
+function dinheiro(n){
+ return Number(n).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' Kz';
+}
+function impostoProgressivo(x){
+ if(x<=1800000)return 0;
+ if(x<=6000000)return (x-1800000)*0.16;
+ if(x<=18000000)return 672000+(x-6000000)*0.19;
+ if(x<=30000000)return 2952000+(x-18000000)*0.22;
+ if(x<=240000000)return 5592000+(x-30000000)*0.25;
+ return 58092000+(x-240000000)*0.30;
+}
+function calcularIRPS(){
+ var campo=document.getElementById('rendimento');
+ var valor=Number(campo.value);
+ var pago=Number(document.getElementById('pago').value||0);
+ var periodo=document.getElementById('periodo').value;
+ var tipo=document.getElementById('tipo').value;
+ if(campo.value===''||!isFinite(valor)||valor<0||!isFinite(pago)||pago<0){
+  document.getElementById('estado').textContent='Dados inválidos. Introduza valores iguais ou superiores a zero.';
+  document.getElementById('imposto').textContent='—';
+  return;
+ }
+ var anual=periodo==='mes'?valor*12:valor;
+ var base,taxa,metodo,nota,imposto;
+ if(tipo==='servicos'){
+  base=anual;imposto=anual*0.065;metodo='6,5% sobre serviços';
+  nota='Estimativa baseada na taxa de 6,5% para prestação de serviços no enquadramento considerado. Confirme se este regime se aplica à sua actividade.';
+ }else{
+  base=anual*0.30;imposto=impostoProgressivo(base);metodo='30% da facturação e tabela anual';
+  nota='Foi considerada matéria colectável equivalente a 30% da facturação anual e aplicada a tabela progressiva anual configurada no simulador.';
+ }
+ var saldo=imposto-pago;
+ document.getElementById('estado').textContent='Imposto estimado a pagar:';
+ document.getElementById('imposto').textContent=dinheiro(imposto);
+ document.getElementById('anual').textContent=dinheiro(anual);
+ document.getElementById('base').textContent=dinheiro(base);
+ document.getElementById('metodo').textContent=metodo;
+ document.getElementById('jaPago').textContent=dinheiro(pago);
+ document.getElementById('saldo').textContent=saldo>=0?dinheiro(saldo):'Crédito estimado: '+dinheiro(-saldo);
+ document.getElementById('nota').textContent=nota+' Resultado meramente indicativo, não substitui a liquidação oficial pela AGT.';
+ document.getElementById('resultado').scrollIntoView();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12304a">
+<title>Simulador IRPC | Angola</title>
+<style>
+:root{--navy:#12304a;--blue:#176b87;--gold:#e6b84a;--bg:#f3f6f8;--ink:#17212b;--muted:#637381;--line:#dbe3e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink);line-height:1.5}
+header{background:linear-gradient(135deg,#102b43,#176b87);color:white;padding:28px 18px 34px;text-align:center;border-bottom:5px solid var(--gold)}
+header h1{margin:0;font-size:clamp(26px,5vw,38px);letter-spacing:.5px}header p{margin:7px 0 0;color:#e6f0f4}
+main{width:min(900px,94%);margin:22px auto 40px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,26px);box-shadow:0 8px 24px #17344a0c;margin-bottom:16px}
+h2{font-size:19px;color:var(--navy);margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:14px}
+input,select{width:100%;padding:13px 12px;border:1px solid #bdcbd4;border-radius:9px;font-size:16px;background:#fff;color:var(--ink);min-height:47px}
+input:focus,select:focus{outline:2px solid #8cc5d5;border-color:var(--blue)}
+small,.hint{font-size:12px;color:var(--muted)}
+button{width:100%;border:0;border-radius:10px;padding:15px;background:var(--navy);color:#fff;font-weight:800;font-size:16px;cursor:pointer;margin-top:18px}
+button:active{transform:scale(.99)}.result{display:none}.result.show{display:block}
+.result-main{background:#eaf4f7;border:1px solid #c6e0e8;border-radius:12px;padding:18px;margin-bottom:14px}
+.result-main span{display:block;color:#45616e;font-size:13px;font-weight:700}.result-main strong{display:block;color:var(--navy);font-size:clamp(26px,5vw,36px);margin-top:4px}
+.rows{display:grid;grid-template-columns:1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.rows strong{text-align:right}
+.note{background:#fff8e7;border-left:4px solid var(--gold);padding:12px 14px;border-radius:7px;font-size:13px;color:#5c4a1d}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 0 24px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<header><h1>SIMULADOR IRPC</h1><p>Imposto sobre o Rendimento das Pessoas Colectivas | Angola</p></header>
+<main>
+<section class="panel">
+<h2>Dados para o cálculo</h2>
+<div class="grid">
+<div class="field full"><label for="regime">Método de apuramento</label>
+<select id="regime" onchange="actualizarCampos()"><option value="contabilidade">Com contabilidade</option><option value="simplificado">Sem contabilidade (artigo 83.º)</option></select></div>
+<div class="field full" id="actividadeBox"><label for="actividade">Actividade / enquadramento</label>
+<select id="actividade" onchange="actualizarCampos()">
+<option value="geral">Regime geral (taxa de 20%)</option>
+<option value="agricola">Agricultura, aquicultura, apicultura, avicultura, pecuária, piscatória ou silvícola (10%)</option>
+<option value="especial">Banca, seguros, telecomunicações ou petrolíferas (30%)</option>
+<option value="educacao">Educação, saúde ou formação profissional, níveis 1 a 4 (10%)</option>
+</select></div>
+<div class="field" id="lucroBox"><label for="lucro">Matéria colectável / lucro tributável (Kz)</label><input id="lucro" type="number" min="0" step="0.01" placeholder="Ex.: 5000000"></div>
+<div class="field" id="facturacaoBox" style="display:none"><label for="facturacao">Facturação bruta anual (Kz)</label><input id="facturacao" type="number" min="0" step="0.01" placeholder="Ex.: 12000000"></div>
+<div class="field" id="tipoBox" style="display:none"><label for="tipoRendimento">Tipo de rendimento</label><select id="tipoRendimento"><option value="bens">Fornecimento de bens (30% da facturação)</option><option value="servicos">Prestação de serviços (100% do rendimento)</option></select></div>
+<div class="field"><label for="retido">IRPC retido na fonte (Kz)</label><input id="retido" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label for="provisorio">Pagamentos provisórios já efectuados (Kz)</label><input id="provisorio" type="number" min="0" step="0.01" value="0"></div>
+</div>
+<button type="button" onclick="calcularIRPC()">CALCULAR IRPC</button>
+</section>
+<section class="panel result" id="resultado" aria-live="polite">
+<h2>Resultado da simulação</h2>
+<div class="result-main"><span>Saldo estimado a pagar</span><strong id="saldo">0 Kz</strong></div>
+<div class="rows"><span>Matéria colectável estimada</span><strong id="base">0 Kz</strong></div>
+<div class="rows"><span>Taxa aplicada</span><strong id="taxa">20%</strong></div>
+<div class="rows"><span>Imposto apurado</span><strong id="imposto">0 Kz</strong></div>
+<div class="rows"><span>IRPC retido na fonte</span><strong id="rRetido">0 Kz</strong></div>
+<div class="rows"><span>Pagamentos provisórios</span><strong id="rProvisorio">0 Kz</strong></div>
+<div class="rows"><span>Resultado após deduções</span><strong id="liquido">0 Kz</strong></div>
+<p class="hint" id="estado"></p>
+</section>
+<section class="panel">
+<div class="note"><strong>Nota legal:</strong> Simulação indicativa baseada na Lei n.º 13/26, de 29 de Dezembro, que aprova o Código do IRPC e entra em vigor em 1 de Janeiro de 2027. No regime sem contabilidade, o artigo 83.º determina matéria colectável de 30% da facturação bruta anual para fornecimento de bens e 100% do rendimento anual bruto para prestação de serviços. A taxa geral é 20%, com taxas específicas previstas no artigo 85.º. A situação concreta pode depender de isenções, benefícios fiscais, retenções, prejuízos fiscais e outras regras. Confirme o apuramento com a AGT ou um contabilista habilitado.</div>
+<p class="hint">Este simulador não substitui a declaração fiscal oficial nem efectua pagamentos à AGT.</p>
+</section>
+<footer>Feito por: Dionisio Siudifonya</footer>
+</main>
+<script>
+function n(id){const v=Number(document.getElementById(id).value);return Number.isFinite(v)&&v>0?v:0}
+function fmt(v){return new Intl.NumberFormat('pt-PT',{maximumFractionDigits:2}).format(v)+' Kz'}
+function actualizarCampos(){
+ const simples=document.getElementById('regime').value==='simplificado';
+ document.getElementById('lucroBox').style.display=simples?'none':'flex';
+ document.getElementById('facturacaoBox').style.display=simples?'flex':'none';
+ document.getElementById('tipoBox').style.display=simples?'flex':'none';
+}
+function calcularIRPC(){
+ const simples=document.getElementById('regime').value==='simplificado';
+ const actividade=document.getElementById('actividade').value;
+ let taxa=0.20,base=0;
+ if(actividade==='agricola'||actividade==='educacao')taxa=0.10;
+ if(actividade==='especial')taxa=0.30;
+ if(simples){
+   const fact=n('facturacao');
+   base=document.getElementById('tipoRendimento').value==='bens'?fact*0.30:fact;
+ }else{base=n('lucro')}
+ const imposto=base*taxa,retido=n('retido'),provisorio=n('provisorio');
+ const saldo=imposto-retido-provisorio;
+ document.getElementById('base').textContent=fmt(base);
+ document.getElementById('taxa').textContent=(taxa*100).toLocaleString('pt-PT')+'%';
+ document.getElementById('imposto').textContent=fmt(imposto);
+ document.getElementById('rRetido').textContent=fmt(retido);
+ document.getElementById('rProvisorio').textContent=fmt(provisorio);
+ document.getElementById('liquido').textContent=fmt(saldo);
+ document.getElementById('saldo').textContent=fmt(Math.max(0,saldo));
+ document.getElementById('estado').textContent=saldo>0?'Existe um saldo estimado a pagar.':saldo<0?'Os valores introduzidos excedem o imposto estimado. Poderá existir crédito ou valor a recuperar, sujeito às regras legais.':'Não existe saldo estimado a pagar com os valores introduzidos.';
+ document.getElementById('resultado').classList.add('show');
+ document.getElementById('resultado').scrollIntoView({behavior:'smooth',block:'start'});
+}
+actualizarCampos();
+</script>
+</body>
+</html>
