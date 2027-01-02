@@ -49,6 +49,10 @@ footer{text-align:center;color:#68756e;font-size:12px;padding:12px}
 </section>
 <footer>Feito por: Dionisio Siudifonya<br>Funciona offline depois de guardar o ficheiro no dispositivo.</footer>
 </main>
+ document.getElementById('rendimento').addEventListener('keydown',function(e){
+ if(e.key==='Enter') calcularIRPS();
+});
+document.querySelector('button[onclick="calcularIRPS()"]').addEventListener('click',calcularIRPS);
 <script>
 function dinheiro(n){
  return Number(n).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' Kz';
